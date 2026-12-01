@@ -1,8 +1,7 @@
 //! The format must agree bit for bit with the Python description of it
-//! (`astracode/spec.py` and `astracode/astra.py`). `data/format_vectors.txt`
+//! (`astracode/spec.py`). `data/format_vectors.txt`
 //! was written by them.
 
-use astracode::astra::Number;
 use astracode::format::{code, mix, ring0, Payload};
 
 fn numbers<T: std::str::FromStr>(words: &[&str]) -> Vec<T> {
@@ -34,14 +33,6 @@ fn matches_the_python_reference() {
                 let (value, mixed): (u64, u64) = (words[1].parse().unwrap(), words[2].parse().unwrap());
                 assert_eq!(mix::mix(value), mixed);
                 assert_eq!(mix::unmix(mixed), value);
-            }
-            "astra" => {
-                let number = Number::new(words[1].parse().unwrap(), words[2].parse().unwrap()).unwrap();
-                assert_eq!(number.member_id(), words[3]);
-                assert_eq!(number.to_payload(), payload("38", words[4]));
-                let symbols = code::encode(&number.to_payload(), 1).unwrap();
-                assert_eq!(symbols, vec![numbers::<u8>(&words[5..])], "{line}");
-                assert_eq!(Number::from_payload(&code::decode(&symbols).unwrap().0), Some(number));
             }
             "code" => {
                 // level, rings asked for (0 = the fewest), rings, bits, payload, then every star.

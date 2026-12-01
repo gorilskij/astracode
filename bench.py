@@ -208,7 +208,7 @@ def make_case(seed, level=1.0, rings=(1, 1), wavy=0.0):
     px_per_unit = diameter / (2 * half)
     # What the code holds, as (length in bits, the bits as an integer), like a scan result's key.
     if n_rings == 1:
-        # Half the one-ring codes are full (38 bits, as an Astra number is), the rest any length.
+        # Half the one-ring codes are full (38 bits), the rest any length.
         nbits = 38 if number & 1 else (number >> 1) % 39
         expected = (nbits, (number >> 8) & ((1 << nbits) - 1))
     else:

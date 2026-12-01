@@ -4,7 +4,6 @@
 //! astracode scan photo.jpg                       # read the codes in an image
 //! astracode encode "hello" -o code.png           # a code holding text; it gets as many rings as it needs
 //! astracode encode --hex c0ffee -o code.svg      # ... or any bytes
-//! astracode astra 4320880580 -o code.svg         # an Astra member number: always one ring
 //! astracode batch frames.txt                     # one line of results per image, for test harnesses
 //! ```
 
@@ -12,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use astracode::astra::Number;
 use astracode::format::code;
 use astracode::format::svg::{svg, Centre, Style};
 use astracode::image::Gray;
@@ -67,16 +65,6 @@ enum Command {
         /// Draw this many rings even if fewer would hold the data, 1 to 24.
         #[arg(long)]
         rings: Option<usize>,
-        #[command(flatten)]
-        drawing: Drawing,
-    },
-    /// Draw the one-ring code of an Astra member number.
-    Astra {
-        /// The number: up to ten digits, or a 12-digit member ID.
-        number: String,
-        /// What the number is, 0 to 26.
-        #[arg(long, default_value_t = 0)]
-        metadata: u8,
         #[command(flatten)]
         drawing: Drawing,
     },
@@ -205,9 +193,6 @@ fn unhex(digits: &str) -> Result<Vec<u8>, String> {
 
 /// What a payload holds, for a person to read.
 fn describe_payload(payload: &Payload) -> String {
-    if let Some(number) = Number::from_payload(payload) {
-        return format!("Astra number, metadata {}, payload {:010} (member ID {})", number.metadata, number.payload, number.member_id());
-    }
     match (payload.as_text(), payload.as_bytes()) {
         (Some(text), _) => format!("{text:?}"),
         (None, Some(bytes)) => format!("{} bytes, hex {}", bytes.len(), hex(bytes)),
@@ -330,22 +315,6 @@ fn run(cli: Cli) -> Result<(), String> {
             let rings = symbols.len();
             let room = code::capacity(rings, level);
             println!("{} of {room} bytes used in {rings} {}", payload.len() / 8, if rings == 1 { "ring" } else { "rings" });
-            Ok(())
-        }
-        Command::Astra { number, metadata, drawing } => {
-            let digits = number.chars().filter(char::is_ascii_digit).count();
-            let number = if digits == 12 {
-                Number::from_member_id(metadata, &number)
-            } else {
-                Number::new(
-                    metadata,
-                    number.trim().parse().map_err(|_| "the number must be up to ten digits, or a 12-digit member ID".to_string())?,
-                )
-            }
-            .map_err(|e| e.to_string())?;
-            let symbols = code::encode(&number.to_payload(), 0).map_err(|e| e.to_string())?;
-            draw(&symbols, &drawing)?;
-            println!("member ID {}", number.member_id());
             Ok(())
         }
     }

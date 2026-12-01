@@ -1,7 +1,6 @@
 //! End to end: draw a code with the generator, turn the drawing into pixels,
 //! distort it the way a camera would, and scan it back.
 
-use astracode::astra::Number;
 use astracode::format::code;
 use astracode::format::svg::{svg, Centre, Style};
 use astracode::image::Gray;
@@ -63,25 +62,25 @@ fn scan(image: &Rgb) -> Vec<Code> {
     scan_rgb8(image.width, image.height, &image.pixels, &Options::default())
 }
 
-/// The one-ring code of an Astra number.
-fn one_ring(metadata: u8, payload: u64) -> Vec<Vec<u8>> {
-    let rings = code::encode(&Number::new(metadata, payload).unwrap().to_payload(), 1).unwrap();
+/// The one-ring code of a full ring's worth of bits: 38, as a number.
+fn one_ring(value: u64) -> Vec<Vec<u8>> {
+    let rings = code::encode(&Payload::from_number(value, 38).unwrap(), 1).unwrap();
     assert_eq!(rings.len(), 1);
     rings
 }
 
-/// What a scanned code holds, read as an Astra number.
-fn number(code: &Code) -> Option<(u8, u64)> {
-    Number::from_payload(&code.payload).map(|n| (n.metadata, n.payload))
+/// What a scanned code holds, read as a 38-bit number.
+fn number(code: &Code) -> Option<u64> {
+    (code.payload.len() == 38).then(|| code.payload.as_number()).flatten()
 }
 
 #[test]
 fn a_one_ring_code_scans_straight_and_tilted() {
     let style = Style { size: 600, ..Style::default() };
-    let code = render(&one_ring(5, 4_320_880_580), &style);
+    let code = render(&one_ring(54_320_880_580), &style);
     for image in [scan(&code), scan(&tilted(&code, 37.0, 0.75)), scan(&tilted(&code, 200.0, 0.5))] {
         assert_eq!(image.len(), 1);
-        assert_eq!(number(&image[0]), Some((5, 4_320_880_580)));
+        assert_eq!(number(&image[0]), Some(54_320_880_580));
         assert_eq!(image[0].rings, 1);
         assert!(!image[0].mirrored);
     }
@@ -91,22 +90,22 @@ fn a_one_ring_code_scans_straight_and_tilted() {
 fn colours_and_the_centre_picture_do_not_matter() {
     for (ink, background, centre) in [("#ffffff", "#20104a", Centre::Logo), ("#0a5d2a", "#e8e0d0", Centre::Empty)] {
         let style = Style { ink: ink.into(), background: background.into(), centre, size: 500, ..Style::default() };
-        let found = scan(&tilted(&render(&one_ring(17, 2_718_281_828), &style), -80.0, 0.8));
+        let found = scan(&tilted(&render(&one_ring(172_718_281_828), &style), -80.0, 0.8));
         assert_eq!(found.len(), 1, "{ink} on {background}");
-        assert_eq!(number(&found[0]), Some((17, 2_718_281_828)));
+        assert_eq!(number(&found[0]), Some(172_718_281_828));
     }
 }
 
 #[test]
 fn a_mirror_image_is_read_and_reported_as_mirrored() {
-    let code = render(&one_ring(1, 5_550_001_112), &Style { size: 500, ..Style::default() });
+    let code = render(&one_ring(15_550_001_112), &Style { size: 500, ..Style::default() });
     let mut flipped = Rgb { width: code.width, height: code.height, pixels: Vec::with_capacity(code.pixels.len()) };
     for row in code.pixels.chunks_exact(3 * code.width) {
         flipped.pixels.extend(row.chunks_exact(3).rev().flatten());
     }
     let found = scan(&tilted(&flipped, 15.0, 0.9));
     assert_eq!(found.len(), 1);
-    assert_eq!(number(&found[0]), Some((1, 5_550_001_112)));
+    assert_eq!(number(&found[0]), Some(15_550_001_112));
     assert!(found[0].mirrored);
 }
 
@@ -217,7 +216,7 @@ fn the_code_in_the_middle_of_the_frame_comes_first() {
     // to find, and a five-ring code in the middle, which is the one being pointed at.
     let text = "the code in the middle";
     let middle = render(&code::encode(&Payload::from_bytes(text), 1).unwrap(), &Style { size: 600, ..Style::default() });
-    let side = render(&one_ring(0, 1234567890), &Style { size: 220, ..Style::default() });
+    let side = render(&one_ring(1_234_567_890), &Style { size: 220, ..Style::default() });
     let (w, h) = (side.width + middle.width + side.width, middle.height);
     let mut pixels = vec![0xd9u8; 3 * w * h];
     for y in 0..h {
@@ -230,7 +229,7 @@ fn the_code_in_the_middle_of_the_frame_comes_first() {
     let found = scan(&Rgb { width: w, height: h, pixels });
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].payload.as_text(), Some(text));
-    assert_eq!(number(&found[1]), Some((0, 1234567890)));
+    assert_eq!(number(&found[1]), Some(1_234_567_890));
 }
 
 #[test]

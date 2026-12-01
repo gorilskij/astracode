@@ -24,8 +24,8 @@ Layout
 
 What a code carries
   - A string of bits, usually whole bytes, of any length up to what 24 rings
-    hold. The format gives the bits no meaning; that is up to whoever uses it
-    (astra.py holds Astra's own use). A code has as many rings as its payload
+    hold. The format gives the bits no meaning; that is up to whoever uses it.
+    A code has as many rings as its payload
     needs: up to 38 bits fit in one ring.
   - The payload is laid out as a stream: the payload's bits, then a 1 bit,
     then zeros to fill the code.

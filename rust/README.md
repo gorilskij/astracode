@@ -7,7 +7,7 @@ the one that is developed.
 The scanner is the only one there is. It began as a Python prototype, which
 was removed once this one had caught up with it (it is in git history up to
 `v0.3.0`). Python is still used for two things: a description of the format
-(`../astracode/spec.py`, `astra.py`), which writes the test vectors this
+(`../astracode/spec.py`), which writes the test vectors this
 library is checked against, and the benchmark (`../bench.py`), which makes
 distorted frames and scans them with this scanner.
 
@@ -23,14 +23,12 @@ rust/
 cargo build --release
 target/release/astracode encode "https://example.org/" -o code.png   # as many rings as it needs
 target/release/astracode encode --hex c0ffee -o code.svg             # any bytes; up to 4 fit in one ring
-target/release/astracode astra 4320880580 --metadata 5 -o code.svg   # an Astra member number: one ring
 target/release/astracode scan --time photo.jpg
 ```
 
 From Rust:
 
 ```rust
-use astracode::astra::Number;
 use astracode::format::{code, Payload};
 use astracode::scan::{scan_rgb8, Options};
 
@@ -40,9 +38,7 @@ let svg = astracode::format::svg::svg(&rings, &Default::default());
 
 // Reading codes.
 for code in scan_rgb8(width, height, &rgb_pixels, &Options::default()) {
-    if let Some(number) = Number::from_payload(&code.payload) {
-        println!("Astra member {}", number.member_id());
-    } else if let Some(text) = code.payload.as_text() {
+    if let Some(text) = code.payload.as_text() {
         println!("{} rings: {text}", code.rings);
     } else {
         println!("{} rings: {} bits", code.rings, code.payload.len());
@@ -52,10 +48,8 @@ for code in scan_rgb8(width, height, &rgb_pixels, &Options::default()) {
 
 A code holds a `Payload`: a string of bits, usually whole bytes, that the
 format gives no meaning. It has as many rings as the payload needs; one ring
-holds 38 bits. `astra` is one convention on top, kept out of the format and
-the scanner: a payload of exactly 38 bits is an Astra number (metadata and a
-ten-digit payload), which therefore always fills one ring and can never be
-mistaken for a byte string.
+holds 38 bits. What the bits mean is up to whoever uses the code;
+[astracode-text](https://github.com/gorilskij/astracode-text) puts text in them.
 
 `scan_gray` takes a single brightness plane, which is what a camera preview
 gives and avoids the colour-channel fallback. `Options::find_size` looks for
@@ -64,9 +58,8 @@ matters more than small codes.
 
 ## On Android
 
-The Android app and its native library (`astracode-android`, which wraps this
-library for the app) are in their own repository,
-[astracode-app](https://github.com/gorilskij/astracode-app). It builds on this
+The Android app and its native library are in their own repository,
+[astracode-android](https://github.com/gorilskij/astracode-android). It builds on this
 library at a released tag.
 
 ## How the library is laid out
@@ -74,7 +67,6 @@ library at a released tag.
 | Module | What it is |
 |---|---|
 | `format` | The code itself, with no image code: constants and ring layout (`mod.rs`), the payload as a string of bits (`payload`), finite fields (`gf`), Reed-Solomon (`reed_solomon`), the scramble (`mix`), ring 0 (`ring0`), a whole code from payload to stars and back (`code`), star geometry (`geometry`), SVG output (`svg`). |
-| `astra` | Astra's own use of the code: a member number in one ring. Nothing else depends on it. |
 | `image` | A grey `f32` image: sampling, blurs, shrinking, perspective warp. |
 | `math` | Points, local linear maps, homographies (fit, compose, invert). |
 | `scan` | The scanner. |

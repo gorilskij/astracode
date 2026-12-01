@@ -19,14 +19,9 @@
 
 <div id="controls">
   <label><span>What the code holds</span><select id="kind">
-    <option value="text" selected>Text</option><option value="hex">Bytes, as hex</option>
-    <option value="astra">Astra member number</option></select></label>
+    <option value="text" selected>Text</option><option value="hex">Bytes, as hex</option></select></label>
   <div id="data" style="display:grid;gap:12px">
     <label><span id="dataLabel">Text</span><textarea id="msg" rows="4" style="font:14px ui-monospace,monospace;width:100%;box-sizing:border-box">https://astra-europa.example/</textarea></label>
-  </div>
-  <div id="astra" style="display:none;gap:12px">
-    <label><span>Metadata (0–26)</span><input type="number" id="meta" min="0" max="26" step="1" value="0"></label>
-    <label><span>Payload (up to 10 digits)</span><input type="text" id="num" inputmode="numeric" maxlength="10" value="4320880580"></label>
   </div>
   <label><span>Error correction beyond ring 0</span><select id="level">
     <option value="0">0: 1/8 check symbols</option><option value="1" selected>1: 2/8 check symbols</option>
@@ -48,8 +43,8 @@
     <button id="swap">Swap</button>
   </div>
   <div id="nibbles"></div>
-  <div style="color:#555">A code holds a string of bits, usually bytes, and gets as many rings as that needs: one ring holds 38 bits (4 bytes), and ring k has 12 + 6k stars at radius 100 + 40k. Ring 0 says how many rings there are and the error-correction level, and all outer rings form one Reed-Solomon codeword. An Astra member number is a payload of exactly 38 bits, so it always fills one ring and cannot be mistaken for bytes. The centre picture is not read: anything, or nothing, may go there, as long as it stays inside radius 73.</div>
-  <div style="color:#555">Ring radius is fixed at 100; all sizes are relative to it. The scanner expects the defaults (star 19.5, logo 180); other values are for looking only. Every star is a full five-pointed star, the shape of the one in the logo: each limb is solid or the lighter level, the centre is always solid; the scanner works out the lighter level for itself. The code stores metadata × 10¹⁰ + payload in 40 bits; stars 9 to 12 are check symbols. A member ID is the 10-digit payload followed by payload mod 97.</div>
+  <div style="color:#555">A code holds a string of bits, usually bytes, and gets as many rings as that needs: one ring holds 38 bits (4 bytes), and ring k has 12 + 6k stars at radius 100 + 40k. Ring 0 says how many rings there are and the error-correction level, and all outer rings form one Reed-Solomon codeword. The centre picture is not read: anything, or nothing, may go there, as long as it stays inside radius 73.</div>
+  <div style="color:#555">Ring radius is fixed at 100; all sizes are relative to it. The scanner expects the defaults (star 19.5, logo 180); other values are for looking only. Every star is a full five-pointed star, the shape of the one in the logo: each limb is solid or the lighter level, the centre is always solid; the scanner works out the lighter level for itself. Ring 0 stores a 40-bit value in stars 1 to 8; stars 9 to 12 are check symbols.</div>
 </div>
 
 <div id="previews">
@@ -114,16 +109,6 @@ const gfMul = (a, b) => (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0;
 // Generator polynomial with roots a^0..a^3, highest degree first.
 let GEN = [1];
 for (let j = 0; j < 4; j++) GEN = [...GEN, 0].map((x, i) => x ^ gfMul(i ? GEN[i - 1] : 0, GF_EXP[j]));
-
-// Astra's own use of the code, not part of the format: a payload of exactly 38 bits holding
-// metadata * 10^10 + payload, metadata 0..26 and a 10-digit payload. Must match astracode/astra.py.
-const NUMBER_BITS = 38, PAYLOAD_LIMIT = 10n ** 10n, METADATA_LIMIT = (1n << 38n) / PAYLOAD_LIMIT;   // 27
-const astraBits = (metadata, payload) => {
-  const value = BigInt(metadata) * PAYLOAD_LIMIT + BigInt(payload);
-  return Array.from({ length: NUMBER_BITS }, (_, i) => Number((value >> BigInt(NUMBER_BITS - 1 - i)) & 1n));
-};
-// 12-digit member ID: the payload, then payload mod 97.
-const memberId = payload => String(payload).padStart(10, '0') + String(BigInt(payload) % 97n).padStart(2, '0');
 
 // Fixed, public, reversible scramble of the 40-bit value (a 4-round Feistel network on its
 // two 20-bit halves), so neighbouring values give unrelated-looking codes. Not encryption.
@@ -216,29 +201,19 @@ function render() {
   $('vShade').textContent = $('shade').value;
   const kind = $('kind').value, level = +$('level').value, atLeast = +$('rings').value;
   $('vRings').textContent = atLeast;
-  $('astra').style.display = kind === 'astra' ? 'grid' : 'none';
-  $('data').style.display = kind === 'astra' ? 'none' : 'grid';
   $('dataLabel').textContent = kind === 'hex' ? 'Bytes, as hex digits' : 'Text';
   const fail = message => { $('summary').innerHTML = `<span class="bad">${message}</span>`; };
   let payload, what;                                 // the payload's bits, and a line about it
-  if (kind === 'astra') {
-    const number = $('num').value.replace(/\D/g, '') || '0';
-    const meta = Math.trunc(+$('meta').value);
-    if (!(Number.isFinite(meta) && meta >= 0 && meta < Number(METADATA_LIMIT))) return fail('Metadata must be a whole number from 0 to 26.');
-    payload = astraBits(meta, number);
-    what = `member ID <b>${memberId(number).replace(/(....)(....)(....)/, '$1 $2 $3')}</b>`;
+  let bytes;
+  if (kind === 'hex') {
+    const digits = $('msg').value.replace(/\s/g, '');
+    if (digits.length % 2 || /[^0-9a-f]/i.test(digits)) return fail('Hex data must be pairs of hex digits.');
+    bytes = Uint8Array.from(digits.match(/../g) || [], pair => parseInt(pair, 16));
   } else {
-    let bytes;
-    if (kind === 'hex') {
-      const digits = $('msg').value.replace(/\s/g, '');
-      if (digits.length % 2 || /[^0-9a-f]/i.test(digits)) return fail('Hex data must be pairs of hex digits.');
-      bytes = Uint8Array.from(digits.match(/../g) || [], pair => parseInt(pair, 16));
-    } else {
-      bytes = new TextEncoder().encode($('msg').value);
-    }
-    payload = bytesToBits(bytes);
-    what = `<b>${bytes.length} ${bytes.length === 1 ? 'byte' : 'bytes'}</b>`;
+    bytes = new TextEncoder().encode($('msg').value);
   }
+  payload = bytesToBits(bytes);
+  what = `<b>${bytes.length} ${bytes.length === 1 ? 'byte' : 'bytes'}</b>`;
   const needed = ringsFor(payload.length, level);
   if (!needed) return fail(`${payload.length / 8} bytes is too much: 24 rings hold ${capacity(MAX_RINGS, level)} at this error correction.`);
   const rings = Math.max(needed, atLeast), count = 3 * rings * (rings + 3);
@@ -266,13 +241,12 @@ function render() {
   $('small').innerHTML = svg(160) + svg(80) + svg(40);
 }
 
-for (const el of document.querySelectorAll('input, select, textarea')) el.addEventListener('input', () => { if (['num', 'meta', 'msg', 'rings', 'level', 'kind'].includes(el.id)) override = null; render(); });
+for (const el of document.querySelectorAll('input, select, textarea')) el.addEventListener('input', () => { if (['msg', 'rings', 'level', 'kind'].includes(el.id)) override = null; render(); });
 // Random contents that fill the code at its present size.
 $('rand').onclick = () => {
   override = null;
   const kind = $('kind').value, level = +$('level').value, pick = (set, n) => Array.from({ length: n }, () => set[Math.floor(Math.random() * set.length)]).join('');
-  if (kind === 'astra') $('num').value = String(Math.floor(Math.random() * 1e10)).padStart(10, '0');
-  else {
+  {
     const had = kind === 'hex' ? $('msg').value.replace(/\s/g, '').length / 2 : new TextEncoder().encode($('msg').value).length;
     const room = capacity(Math.max(ringsFor(8 * Math.floor(had), level) || MAX_RINGS, +$('rings').value), level);
     $('msg').value = kind === 'hex' ? pick('0123456789abcdef', 2 * room) : pick('abcdefghijklmnopqrstuvwxyz0123456789', room);
