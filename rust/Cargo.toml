@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["astracode", "astracode-cli", "astracode-android"]
+members = ["astracode", "astracode-cli"]
 
 [workspace.package]
 version = "0.1.0"
