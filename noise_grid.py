@@ -63,7 +63,7 @@ def make_frame(rings, light, star_px, seed, folder):
     # Drawn half as large again as it will appear, then warped down.
     drawn = int(math.ceil(1.5 * side))
     source = os.path.join(folder, "source_%d.png" % seed)
-    subprocess.run([BINARY, "encode", "--hex", payload, "--rings", str(rings), "--level", str(LEVEL), "--light", str(light),
+    subprocess.run([BINARY, "encode", payload, "--rings", str(rings), "--level", str(LEVEL), "--light", str(light),
                     "--ink", INK, "--background", BACKGROUND, "--size", str(drawn), "-o", source],
                    check=True, capture_output=True)
     code = cv2.imread(source)

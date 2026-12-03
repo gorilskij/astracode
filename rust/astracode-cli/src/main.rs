@@ -2,8 +2,7 @@
 //!
 //! ```text
 //! astracode scan photo.jpg                       # read the codes in an image
-//! astracode encode "hello" -o code.png           # a code holding text; it gets as many rings as it needs
-//! astracode encode --hex c0ffee -o code.svg      # ... or any bytes
+//! astracode encode c0ffee -o code.svg           # a code holding bytes; it gets as many rings as it needs
 //! astracode batch frames.txt                     # one line of results per image, for test harnesses
 //! ```
 
@@ -51,14 +50,11 @@ enum Command {
         #[command(flatten)]
         damage: Damage,
     },
-    /// Draw a code holding text or bytes. It gets as many rings as that needs:
-    /// one ring holds four bytes.
+    /// Draw a code holding bytes. It gets as many rings as that needs: one ring holds
+    /// four bytes. For text, use astracode-text.
     Encode {
-        /// The text to store, as UTF-8; with --hex, bytes written as hex digits.
+        /// The bytes to store, as hex digits.
         data: String,
-        /// Read DATA as hex digits rather than text.
-        #[arg(long)]
-        hex: bool,
         /// Error-correction level of the rings beyond the first, 0 (least) to 3 (most).
         #[arg(long, default_value_t = 1)]
         level: u8,
@@ -193,10 +189,9 @@ fn unhex(digits: &str) -> Result<Vec<u8>, String> {
 
 /// What a payload holds, for a person to read.
 fn describe_payload(payload: &Payload) -> String {
-    match (payload.as_text(), payload.as_bytes()) {
-        (Some(text), _) => format!("{text:?}"),
-        (None, Some(bytes)) => format!("{} bytes, hex {}", bytes.len(), hex(bytes)),
-        (None, None) => format!("{} bits: {}", payload.len(), payload.bits().map(|b| if b { '1' } else { '0' }).collect::<String>()),
+    match payload.as_bytes() {
+        Some(bytes) => format!("{} bytes, hex {}", bytes.len(), hex(bytes)),
+        None => format!("{} bits: {}", payload.len(), payload.bits().map(|b| if b { '1' } else { '0' }).collect::<String>()),
     }
 }
 
@@ -303,8 +298,8 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         Command::Scan { images, scanning, time, repeat } => scan(&images, &options(&scanning)?, time, repeat),
         Command::Batch { list, scanning, damage } => batch(&list, &options(&scanning)?, &damage),
-        Command::Encode { data, hex, level, rings, drawing } => {
-            let bytes = if hex { unhex(&data)? } else { data.into_bytes() };
+        Command::Encode { data, level, rings, drawing } => {
+            let bytes = unhex(&data)?;
             let payload = Payload::from_bytes(bytes);
             let symbols = match rings {
                 Some(rings) => code::encode_with_rings(&payload, level, rings),

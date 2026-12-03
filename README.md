@@ -23,15 +23,15 @@ easier to scan in worse conditions.
 
 ## Examples
 
-| 1 layer · `Star` | 1 layer · `star` | 2 layers · `Astra` | 2 layers · `astra` |
+| 1 layer · `Star` | 1 layer · `star` | 1 layer · `Astra` | 1 layer · `astra` |
 |:-:|:-:|:-:|:-:|
 | <img src="examples/star.svg" width="200"> | <img src="examples/star-dark.svg" width="200"> | <img src="examples/astra.svg" width="200"> | <img src="examples/astra-dark.svg" width="200"> |
 
-| 4 layers · a link | 5 layers · the EU motto |
+| 2 layers · a link | 3 layers · the EU motto |
 |:-:|:-:|
 | <img src="examples/link.svg" width="400"> | <img src="examples/motto.svg" width="400"> |
 
-| 24 layers · Schiller's Ode to Joy, 728 bytes |
+| 17 layers · Schiller's Ode to Joy, 717 characters in 2,920 bits |
 |:-:|
 | <img src="examples/ode.svg" width="820"> |
 
@@ -41,19 +41,24 @@ easier to scan in worse conditions.
 [scan](https://gorilskij.com/astracode/scan) Astracodes at
 [gorilskij.com/astracode](https://gorilskij.com/astracode)
 
-### Scan an image
+### Put text in it
+
+A code holds bits and doesn't care what they mean. Text goes in with
+[astracode-text](https://github.com/gorilskij/astracode-text): about 3.3 bits a character,
+in any of 39 European languages.
+
+```sh
+cargo run --release -- make "https://astraeuropa.eu/" code.png    # in astracode-text
+cargo run --release -- read photo.jpg
+```
+
+### Bits in, bits out
 
 ```sh
 cd rust && cargo build --release
-target/release/astracode encode "https://example.org/" -o code.png
+target/release/astracode encode c0ffee -o code.png
 target/release/astracode scan photo.jpg
 ```
-
-### Put text in it
-
-A code holds bits and doesn't care what they mean. For text, use
-[astracode-text](https://github.com/gorilskij/astracode-text): about 3.3 bits a character
-instead of 8 to 16, in any of 39 European languages.
 
 ### Scan with your phone
 

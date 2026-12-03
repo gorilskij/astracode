@@ -21,8 +21,7 @@ rust/
 
 ```sh
 cargo build --release
-target/release/astracode encode "https://example.org/" -o code.png   # as many rings as it needs
-target/release/astracode encode --hex c0ffee -o code.svg             # any bytes; up to 4 fit in one ring
+target/release/astracode encode c0ffee -o code.svg             # any bytes; up to 4 fit in one ring
 target/release/astracode scan --time photo.jpg
 ```
 
@@ -33,23 +32,19 @@ use astracode::format::{code, Payload};
 use astracode::scan::{scan_rgb8, Options};
 
 // Making a code: the payload decides how many rings it gets.
-let rings = code::encode(&Payload::from_bytes("hello"), 1)?;      // error-correction level 1
+let rings = code::encode(&Payload::from_bytes([0xc0, 0xff, 0xee]), 1)?;   // error-correction level 1
 let svg = astracode::format::svg::svg(&rings, &Default::default());
 
 // Reading codes.
 for code in scan_rgb8(width, height, &rgb_pixels, &Options::default()) {
-    if let Some(text) = code.payload.as_text() {
-        println!("{} rings: {text}", code.rings);
-    } else {
-        println!("{} rings: {} bits", code.rings, code.payload.len());
-    }
+    println!("{} rings: {} bits", code.rings, code.payload.len());
 }
 ```
 
 A code holds a `Payload`: a string of bits, usually whole bytes, that the
 format gives no meaning. It has as many rings as the payload needs; one ring
-holds 38 bits. What the bits mean is up to whoever uses the code;
-[astracode-text](https://github.com/gorilskij/astracode-text) puts text in them.
+holds 38 bits. What the bits mean is up to whoever uses the code; for text, use
+[astracode-text](https://github.com/gorilskij/astracode-text).
 
 `scan_gray` takes a single brightness plane, which is what a camera preview
 gives and avoids the colour-channel fallback. `Options::find_size` looks for
