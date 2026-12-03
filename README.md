@@ -14,11 +14,12 @@ Astra means stars but also [Astra Europa](https://astraeuropa.eu)
 - No false positives.
 - Optional custom logo in the center.
 
-## Subtlety
+## Aesthetic
 
-One of the key features of Astracode is subtlety. I doesn't look like a code
-unless you know what you're looking for. You can adjust the contrast of the data bits
-to make it either more subtle or easier to scan in worse conditions.
+One of the key features of Astracode is its aesthetic. It doesn't look like an ugly QR code.
+It can be used as a decorative element in its own right, and only those who know will know
+to scan it. You can adjust the contrast of the data bits to make it either more subtle or
+easier to scan in worse conditions.
 
 ## Examples
 
@@ -34,14 +35,26 @@ to make it either more subtle or easier to scan in worse conditions.
 |:-:|
 | <img src="examples/ode.svg" width="820"> |
 
-The lighter limbs carry 80% of the ink in the small ones, 70% in the 4- and 5-layer ones and 60% in the 24-layer one.
-
-The emoji is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji); its licence is in `examples/`.
-
 ## Try it
+
+[Generate](https://gorilskij.com/astracode/generate) and
+[scan](https://gorilskij.com/astracode/scan) Astracodes at
+[gorilskij.com/astracode](https://gorilskij.com/astracode)
+
+### Scan an image
 
 ```sh
 cd rust && cargo build --release
 target/release/astracode encode "https://example.org/" -o code.png
 target/release/astracode scan photo.jpg
 ```
+
+### Put text in it
+
+A code holds bits and doesn't care what they mean. For text, use
+[astracode-text](https://github.com/gorilskij/astracode-text): about 3.3 bits a character
+instead of 8 to 16, in any of 39 European languages.
+
+### Scan with your phone
+
+The Android app is [astracode-android](https://github.com/gorilskij/astracode-android).
